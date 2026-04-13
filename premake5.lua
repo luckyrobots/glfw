@@ -46,12 +46,42 @@ project "GLFW"
 			"src/glx_context.c",
 			"src/egl_context.c",
 			"src/osmesa_context.c",
-			"src/linux_joystick.c"
+			"src/linux_joystick.c",
+			"src/wl_init.c",
+			"src/wl_monitor.c",
+			"src/wl_window.c"
 		}
+
+        -- Wayland protocols to scan
+        local protocols = {
+            "wayland",
+            "viewporter",
+            "xdg-shell",
+            "idle-inhibit-unstable-v1",
+            "pointer-constraints-unstable-v1",
+            "relative-pointer-unstable-v1",
+            "fractional-scale-v1",
+            "xdg-activation-v1",
+            "xdg-decoration-unstable-v1"
+        }
+
+        -- Generate Wayland Header Files
+        for _, proto in ipairs(protocols) do
+            local protocol_xml = "deps/wayland/" .. proto .. ".xml"
+            local output_h = "src/" .. proto .. "-client-protocol.h"
+            local output_c = "src/" .. proto .. "-client-protocol-code.h"
+
+            prebuildcommands {
+                "wayland-scanner client-header " .. protocol_xml .. " " .. output_h,
+                "wayland-scanner private-code " .. protocol_xml .. " " .. output_c
+            }
+            buildoutputs { output_h, output_c }
+        end
 
 		defines
 		{
-			"_GLFW_X11"
+			"_GLFW_X11",
+			"_GLFW_WAYLAND"
 		}
 
 	filter "system:macosx"
